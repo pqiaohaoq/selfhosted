@@ -1,0 +1,74 @@
+services:
+  traefik:
+    image: traefik:v3.6.14
+    container_name: traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=unix:///var/run/docker.sock"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.http.address=:80"
+      - "--entrypoints.https.address=:443"
+      - "--entrypoints.http.http.redirections.entrypoint.to=https"
+      - "--entrypoints.http.http.redirections.entrypoint.permanent=true"
+      - "--log.level=INFO"
+    labels:
+      - "traefik.enable=false"
+
+  postgres:
+    image: postgres:17.9
+    container_name: postgres
+    restart: unless-stopped
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    labels:
+      - "traefik.enable=false"
+
+  vaultwarden:
+    image: vaultwarden/server:1.32.3
+    container_name: vaultwarden
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data/vaultwarden:/data
+      - /volume/icon_cache
+      - /volume/tmp
+    environment:
+      DOMAIN: https://vaultwarden.${DOMAIN}
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/vaultwarden
+      SIGNUPS_ALLOWED: ${VAULTWARDEN_SIGNUPS_ALLOWED}
+      INVITATIONS_ALLOWED: false
+      LOG_LEVEL: warn
+      ICON_CACHE_FOLDER: /volume/icon_cache
+      TMP_FOLDER: /volume/tmp
+      # Push Notification
+      PUSH_ENABLED: ${VAULTWARDEN_PUSH_ENABLED}
+      PUSH_INSTALLATION_ID: ${VAULTWARDEN_PUSH_INSTALLATION_ID}
+      PUSH_INSTALLATION_KEY: ${VAULTWARDEN_PUSH_INSTALLATION_KEY}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vaultwarden.rule=Host(`vaultwarden.${DOMAIN}`)"
+      - "traefik.http.routers.vaultwarden.entrypoints=https"
+      - "traefik.http.routers.vaultwarden.tls=true"
+      - "traefik.http.services.vaultwarden.loadbalancer.server.port=80"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/alive"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
