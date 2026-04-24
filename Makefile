@@ -14,26 +14,26 @@ help:
 	@echo "  make vaultwarden-disable-signup - Disable user registration"
 
 # Initialize environment
-init: .env.vaultwarden
+init: .env
 	@echo "Environment initialized"
 
-# Copy Vaultwarden config from template
-.env.vaultwarden: .env.vaultwarden.template
-	@if [ ! -f .env.vaultwarden ]; then \
-		cp .env.vaultwarden.template .env.vaultwarden; \
-		echo ".env.vaultwarden created"; \
+.env: .env.template
+	@if [ ! -f .env ]; then \
+		cp .env.template .env; \
+		echo ".env created"; \
 	fi
 
 # Start services
 up: init
 	@# Step 1: Start postgres first
-	@docker compose --env-file .env --env-file .env.vaultwarden up -d postgres
+	@docker compose up -d postgres
 	@echo "Waiting for postgres to be ready..."
-	@until docker compose --env-file .env --env-file .env.vaultwarden exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
+	@until docker compose exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
 	@# Step 2: Create databases
-	@docker compose --env-file .env --env-file .env.vaultwarden exec -T postgres psql -U postgres -c "CREATE DATABASE vaultwarden;" >/dev/null 2>&1 || true
+	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE vaultwarden;" >/dev/null 2>&1 || true
+	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE miniflux;" >/dev/null 2>&1 || true
 	@# Step 3: Start remaining services
-	@docker compose --env-file .env --env-file .env.vaultwarden up -d
+	@docker compose up -d
 	@echo "Vaultwarden started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://vaultwarden.$(shell grep DOMAIN= .env | cut -d= -f2)"
 	@echo ""
@@ -44,21 +44,21 @@ up: init
 
 # Stop services
 down:
-	docker compose --env-file .env --env-file .env.vaultwarden down
+	docker compose down
 
 # View logs
 logs:
-	docker compose --env-file .env --env-file .env.vaultwarden logs -f
+	docker compose logs -f
 
 # Temporarily enable signup (for first user creation)
-vaultwarden-enable-signup: .env.vaultwarden
-	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=true/" .env.vaultwarden
+vaultwarden-enable-signup: .env
+	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=true/" .env
 	@echo "User registration enabled"
-	@docker compose --env-file .env --env-file .env.vaultwarden up -d vaultwarden
+	@docker compose up -d vaultwarden
 	@echo "Service restarted, run make vaultwarden-disable-signup after creating account"
 
 # Disable signup
-vaultwarden-disable-signup: .env.vaultwarden
-	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=false/" .env.vaultwarden
+vaultwarden-disable-signup: .env
+	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=false/" .env
 	@echo "User registration disabled"
-	@docker compose --env-file .env --env-file .env.vaultwarden up -d vaultwarden
+	@docker compose up -d vaultwarden

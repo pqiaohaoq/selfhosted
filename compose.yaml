@@ -16,9 +16,13 @@ services:
       - "--entrypoints.https.address=:443"
       - "--entrypoints.http.http.redirections.entrypoint.to=https"
       - "--entrypoints.http.http.redirections.entrypoint.permanent=true"
+      - "--certificatesresolvers.le.acme.dnschallenge.provider=alidns"
+      - "--certificatesresolvers.le.acme.email=${EMAIL}"
+      - "--certificatesresolvers.le.acme.storage=/acme.json"
       - "--log.level=INFO"
-    labels:
-      - "traefik.enable=false"
+    environment:
+      ALICLOUD_ACCESS_KEY: ${TRAEFIK_ALICLOUD_ACCESS_KEY}
+      ALICLOUD_SECRET_KEY: ${TRAEFIK_ALICLOUD_SECRET_KEY}
 
   postgres:
     image: postgres:17.9
@@ -38,7 +42,7 @@ services:
       - "traefik.enable=false"
 
   vaultwarden:
-    image: vaultwarden/server:1.32.3
+    image: vaultwarden/server:1.35.7
     container_name: vaultwarden
     restart: unless-stopped
     depends_on:
@@ -65,6 +69,7 @@ services:
       - "traefik.http.routers.vaultwarden.rule=Host(`vaultwarden.${DOMAIN}`)"
       - "traefik.http.routers.vaultwarden.entrypoints=https"
       - "traefik.http.routers.vaultwarden.tls=true"
+      - "traefik.http.routers.vaultwarden.tls.certresolver=le"
       - "traefik.http.services.vaultwarden.loadbalancer.server.port=80"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/alive"]
