@@ -34,6 +34,10 @@ up: init
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE miniflux;" >/dev/null 2>&1 || true
 	@# Step 3: Start remaining services
 	@docker compose up -d
+	@echo "Minflux started (Traefik reverse proxy)"
+	@echo "   - Web UI: https://miniflux.$(shell grep DOMAIN= .env | cut -d= -f2)"
+	@echo ""
+	@echo ""
 	@echo "Vaultwarden started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://vaultwarden.$(shell grep DOMAIN= .env | cut -d= -f2)"
 	@echo ""
