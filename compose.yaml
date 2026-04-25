@@ -103,3 +103,36 @@ services:
       - "traefik.http.services.miniflux.loadbalancer.server.port=8080"
     healthcheck:
       test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
+
+  keneo-api:
+    image: ghcr.io/usekaneo/api:2.6.9
+    container_name: kaneo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/kaneo?sslmode=disable
+      AUTH_SECRET: ${SECRET}
+      KANEO_CLIENT_URL: https://kaneo.${DOMAIN}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.kaneo-api.rule=Host(`kaneo-api.${DOMAIN}`)"
+      - "traefik.http.routers.kaneo-api.entrypoints=https"
+      - "traefik.http.routers.kaneo-api.tls=true"
+      - "traefik.http.routers.kaneo-api.tls.certresolver=le"
+      - "traefik.http.services.kaneo-api.loadbalancer.server.port=1337"
+
+  kaneo-web:
+    image: ghcr.io/usekaneo/web:2.6.9
+    container_name: kaneo-web
+    restart: unless-stopped
+    environment:
+      KANEO_API_URL: https://kaneo-api.${DOMAIN}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.kaneo.rule=Host(`kaneo.${DOMAIN}`)"
+      - "traefik.http.routers.kaneo.entrypoints=https"
+      - "traefik.http.routers.kaneo.tls=true"
+      - "traefik.http.routers.kaneo.tls.certresolver=le"
+      - "traefik.http.services.kaneo.loadbalancer.server.port=5173"

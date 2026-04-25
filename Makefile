@@ -32,10 +32,15 @@ up: init
 	@# Step 2: Create databases
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE vaultwarden;" >/dev/null 2>&1 || true
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE miniflux;" >/dev/null 2>&1 || true
+	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE kaneo;" >/dev/null 2>&1 || true
 	@# Step 3: Start remaining services
 	@docker compose up -d
 	@echo "Minflux started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://miniflux.$(shell grep DOMAIN= .env | cut -d= -f2)"
+	@echo ""
+	@echo ""
+	@echo "Kaneo started (Traefik reverse proxy)"
+	@echo "   - Web UI: https://kaneo.$(shell grep DOMAIN= .env | cut -d= -f2)"
 	@echo ""
 	@echo ""
 	@echo "Vaultwarden started (Traefik reverse proxy)"
