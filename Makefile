@@ -43,13 +43,12 @@ up: init
 	@echo "   - Web UI: https://kaneo.$(shell grep DOMAIN= .env | cut -d= -f2)"
 	@echo ""
 	@echo ""
+	@echo "Rustfs started (Traefik reverse proxy)"
+	@echo "   - Web UI: https://rustfs.$(shell grep DOMAIN= .env | cut -d= -f2)"
+	@echo ""
+	@echo ""
 	@echo "Vaultwarden started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://vaultwarden.$(shell grep DOMAIN= .env | cut -d= -f2)"
-	@echo ""
-	@echo "First user setup:"
-	@echo "   1. make vaultwarden-enable-signup  (enable registration)"
-	@echo "   2. Visit https://vaultwarden.$(shell grep DOMAIN= .env | cut -d= -f2) to create account"
-	@echo "   3. make vaultwarden-disable-signup (disable registration)"
 
 # Stop services
 down:
@@ -58,16 +57,3 @@ down:
 # View logs
 logs:
 	docker compose logs -f
-
-# Temporarily enable signup (for first user creation)
-vaultwarden-enable-signup: .env
-	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=true/" .env
-	@echo "User registration enabled"
-	@docker compose up -d vaultwarden
-	@echo "Service restarted, run make vaultwarden-disable-signup after creating account"
-
-# Disable signup
-vaultwarden-disable-signup: .env
-	@sed -i "s/VAULTWARDEN_SIGNUPS_ALLOWED=.*/VAULTWARDEN_SIGNUPS_ALLOWED=false/" .env
-	@echo "User registration disabled"
-	@docker compose up -d vaultwarden

@@ -41,6 +41,39 @@ services:
     labels:
       - "traefik.enable=false"
 
+  rustfs:
+    image: rustfs/rustfs:1.0.0-alpha.99
+    container_name: rustfs
+    restart: unless-stopped
+    environment:
+      RUSTFS_SERVER_DOMAINS: "rustfs-api.${DOMAIN}"
+      RUSTFS_CONSOLE_ENABLE: true
+      RUSTFS_ACCESS_KEY: ${USERNAME}
+      RUSTFS_SECRET_KEY: ${PASSWORD}
+    volumes:
+      - ./data/rustfs:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.rustfs.rule=Host(`rustfs.${DOMAIN}`)"
+      - "traefik.http.routers.rustfs.entrypoints=https"
+      - "traefik.http.routers.rustfs.tls=true"
+      - "traefik.http.routers.rustfs.tls.certresolver=le"
+      - "traefik.http.routers.rustfs.service=rustfs"
+      - "traefik.http.services.rustfs.loadbalancer.server.port=9001"
+
+      - "traefik.http.routers.rustfs-api.rule=Host(`rustfs-api.${DOMAIN}`)"
+      - "traefik.http.routers.rustfs-api.entrypoints=https"
+      - "traefik.http.routers.rustfs-api.tls=true"
+      - "traefik.http.routers.rustfs-api.tls.certresolver=le"
+      - "traefik.http.routers.rustfs-api.service=rustfs-api"
+      - "traefik.http.services.rustfs-api.loadbalancer.server.port=9000"
+    healthcheck:
+      test: ["CMD", "sh", "-c", "curl -f http://127.0.0.1:9000/health && curl -f http://127.0.0.1:9001/rustfs/console/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
   vaultwarden:
     image: vaultwarden/server:1.35.7
     container_name: vaultwarden
@@ -55,7 +88,7 @@ services:
     environment:
       DOMAIN: https://vaultwarden.${DOMAIN}
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/vaultwarden
-      SIGNUPS_ALLOWED: ${VAULTWARDEN_SIGNUPS_ALLOWED}
+      SIGNUPS_ALLOWED: true
       INVITATIONS_ALLOWED: false
       LOG_LEVEL: warn
       ICON_CACHE_FOLDER: /volume/icon_cache
@@ -84,8 +117,7 @@ services:
     restart: unless-stopped
     depends_on:
       postgres:
-        condition:
-          service_healthy
+        condition: service_healthy
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/miniflux?sslmode=disable
       RUN_MIGRATIONS: 1
@@ -105,17 +137,25 @@ services:
     healthcheck:
       test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
 
-  keneo-api:
+  kaneo-api:
     image: ghcr.io/usekaneo/api:2.6.9
     container_name: kaneo-api
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+      rustfs:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/kaneo?sslmode=disable
       AUTH_SECRET: ${SECRET}
       KANEO_CLIENT_URL: https://kaneo.${DOMAIN}
+      S3_ENDPOINT: https://rustfs-api.${DOMAIN}
+      S3_BUCKET: kaneo
+      S3_ACCESS_KEY_ID: ${KANEO_S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${KANEO_S3_SECRET_ACCESS_KEY}
+      #S3_REGION: us-east-1
+      S3_FORCE_PATH_STYLE: true
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kaneo-api.rule=Host(`kaneo-api.${DOMAIN}`)"
@@ -128,6 +168,9 @@ services:
     image: ghcr.io/usekaneo/web:2.6.9
     container_name: kaneo-web
     restart: unless-stopped
+    depends_on:
+      kaneo-api:
+        condition: service_healthy
     environment:
       KANEO_API_URL: https://kaneo-api.${DOMAIN}
     labels:
@@ -137,3 +180,4 @@ services:
       - "traefik.http.routers.kaneo.tls=true"
       - "traefik.http.routers.kaneo.tls.certresolver=le"
       - "traefik.http.services.kaneo.loadbalancer.server.port=5173"
+
