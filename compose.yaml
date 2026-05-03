@@ -41,6 +41,11 @@ services:
     labels:
       - "traefik.enable=false"
 
+  valkey:
+    image: valkey/valkey:9.0.3
+    container_name: valkey
+    restart: unless-stopped
+
   rustfs:
     image: rustfs/rustfs:1.0.0-alpha.99
     container_name: rustfs
@@ -180,4 +185,32 @@ services:
       - "traefik.http.routers.kaneo.tls=true"
       - "traefik.http.routers.kaneo.tls.certresolver=le"
       - "traefik.http.services.kaneo.loadbalancer.server.port=5173"
+
+  radicale:
+    build:
+      context: ./Dockerfiles/radicale
+      args:
+        RADICALE_VERSION: "3.7.2"
+    container_name: radicale
+    restart: unless-stopped
+    volumes:
+      - ./data/radicale:/data
+    environment:
+      RADICALE_USERNAME: ${USERNAME}
+      RADICALE_PASSWORD: ${PASSWORD}
+      RADICALE_RIGHTS_TYPE: owner_only
+      RADICALE_WEB_TYPE: internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.radicale.rule=Host(`radicale.${DOMAIN}`)"
+      - "traefik.http.routers.radicale.entrypoints=https"
+      - "traefik.http.routers.radicale.tls=true"
+      - "traefik.http.routers.radicale.tls.certresolver=le"
+      - "traefik.http.services.radicale.loadbalancer.server.port=5232"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5232/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 

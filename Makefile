@@ -1,7 +1,7 @@
 # Default target
 .DEFAULT_GOAL := help
 
-.PHONY: init up down logs vaultwarden-enable-signup vaultwarden-disable-signup
+.PHONY: init up down logs radicale-up radicale-down radicale-logs vaultwarden-enable-signup vaultwarden-disable-signup
 
 # Help
 help:
@@ -49,6 +49,10 @@ up: init
 	@echo ""
 	@echo "Vaultwarden started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://vaultwarden.$(shell grep DOMAIN= .env | cut -d= -f2)"
+	@echo ""
+	@echo ""
+	@echo "Radicale started (Traefik reverse proxy)"
+	@echo "   - Web UI: https://radicale.$(shell grep DOMAIN= .env | cut -d= -f2)"
 
 # Stop services
 down:
@@ -57,3 +61,13 @@ down:
 # View logs
 logs:
 	docker compose logs -f
+
+# Radicale
+radicale-up: init
+	docker compose up -d radicale
+
+radicale-down:
+	docker compose down radicale
+
+radicale-logs:
+	docker compose logs -f radicale
