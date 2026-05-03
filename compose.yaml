@@ -34,10 +34,6 @@ services:
       POSTGRES_PASSWORD: postgres
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
     labels:
       - "traefik.enable=false"
 
@@ -74,10 +70,6 @@ services:
       - "traefik.http.services.rustfs-api.loadbalancer.server.port=9000"
     healthcheck:
       test: ["CMD", "sh", "-c", "curl -f http://127.0.0.1:9000/health && curl -f http://127.0.0.1:9001/rustfs/console/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
 
   vaultwarden:
     image: vaultwarden/server:1.35.7
@@ -111,10 +103,6 @@ services:
       - "traefik.http.services.vaultwarden.loadbalancer.server.port=80"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/alive"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
 
   miniflux:
     image: miniflux/miniflux:2.2.19
@@ -209,8 +197,4 @@ services:
       - "traefik.http.services.radicale.loadbalancer.server.port=5232"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5232/')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
 
