@@ -29,7 +29,7 @@ services:
     container_name: postgres
     restart: unless-stopped
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
+      - ./docker-data/postgres:/var/lib/postgresql/data
     environment:
       POSTGRES_PASSWORD: postgres
     healthcheck:
@@ -52,7 +52,7 @@ services:
       RUSTFS_ACCESS_KEY: ${USERNAME}
       RUSTFS_SECRET_KEY: ${PASSWORD}
     volumes:
-      - ./data/rustfs:/data
+      - ./docker-data/rustfs:/data
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.rustfs.rule=Host(`rustfs.${DOMAIN}`)"
@@ -79,7 +79,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./data/vaultwarden:/data
+      - ./docker-data/vaultwarden:/data
       - /volume/icon_cache
       - /volume/tmp
     environment:
@@ -182,7 +182,7 @@ services:
     container_name: radicale
     restart: unless-stopped
     volumes:
-      - ./data/radicale:/data
+      - ./docker-data/radicale:/data
     environment:
       RADICALE_USERNAME: ${USERNAME}
       RADICALE_PASSWORD: ${PASSWORD}

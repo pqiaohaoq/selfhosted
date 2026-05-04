@@ -3,6 +3,7 @@
 
 # 数据目录
 data/
+docker-data/
 
 # Docker
 *.log
