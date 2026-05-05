@@ -33,6 +33,8 @@ up: init
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE vaultwarden;" >/dev/null 2>&1 || true
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE miniflux;" >/dev/null 2>&1 || true
 	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE kaneo;" >/dev/null 2>&1 || true
+	@docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE immich;" >/dev/null 2>&1 || true
+	@docker compose exec -T postgres psql -U postgres -d immich -c "CREATE EXTENSION IF NOT EXISTS vectors;" >/dev/null 2>&1 || true
 	@# Step 3: Start remaining services
 	@docker compose up -d
 	@echo "Minflux started (Traefik reverse proxy)"
@@ -53,6 +55,11 @@ up: init
 	@echo ""
 	@echo "Radicale started (Traefik reverse proxy)"
 	@echo "   - Web UI: https://radicale.$(shell grep DOMAIN= .env | cut -d= -f2)"
+	@echo ""
+	@echo ""
+	@echo "Immich started (Traefik reverse proxy)"
+	@echo "   - Web UI: https://immich.$(shell grep DOMAIN= .env | cut -d= -f2)"
+
 
 # Stop services
 down:

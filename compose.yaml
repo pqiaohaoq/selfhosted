@@ -25,7 +25,9 @@ services:
       ALICLOUD_SECRET_KEY: ${TRAEFIK_ALICLOUD_SECRET_KEY}
 
   postgres:
-    image: postgres:17.9
+    build:
+      context: ./Dockerfiles/postgres
+    image: postgres:17.9-pgvector-vchord
     container_name: postgres
     restart: unless-stopped
     volumes:
@@ -174,6 +176,38 @@ services:
       - "traefik.http.routers.kaneo.tls.certresolver=le"
       - "traefik.http.services.kaneo.loadbalancer.server.port=5173"
 
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v2.7.5
+    container_name: immich_server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_started
+    volumes:
+      - ./docker-data/immich:/data
+    environment:
+      DB_URL: postgres://postgres:postgres@postgres:5432/immich
+      REDIS_HOSTNAME: valkey
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.immich.rule=Host(`immich.${DOMAIN}`)"
+      - "traefik.http.routers.immich.entrypoints=https"
+      - "traefik.http.routers.immich.tls=true"
+      - "traefik.http.routers.immich.tls.certresolver=le"
+      - "traefik.http.services.immich.loadbalancer.server.port=2283"
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v2.7.5
+    container_name: immich_machine_learning
+    restart: unless-stopped
+    depends_on:
+      immich-server:
+        condition: service_healthy
+    volumes:
+      - immich-model-cache:/cache
+
   radicale:
     build:
       context: ./Dockerfiles/radicale
@@ -197,4 +231,7 @@ services:
       - "traefik.http.services.radicale.loadbalancer.server.port=5232"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5232/')"]
+
+volumes:
+  immich-model-cache:
 
